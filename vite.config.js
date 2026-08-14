@@ -6,6 +6,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: "index.html",
+        background: "background.html",
         contextMenu: "context-menu.html",
       },
     },

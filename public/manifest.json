@@ -1,8 +1,9 @@
 {
   "name": "Flank You",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "manifest_version": 1,
   "icon": "https://flankyou.onrender.com/icon.svg",
+  "background_url": "/background.html",
   "action": {
     "title": "Flank You",
     "icon": "/icon.svg",
