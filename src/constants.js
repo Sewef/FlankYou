@@ -1,4 +1,4 @@
-export const EXTENSION_ID = "com.sewef.flankwatch";
+export const EXTENSION_ID = "com.sewef.flankyou";
 export const METADATA_KEY = EXTENSION_ID;
 export const REFRESH_CHANNEL = `${EXTENSION_ID}/refresh`;
 
