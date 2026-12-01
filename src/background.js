@@ -293,7 +293,17 @@ async function syncFlankedMetadata(tokens) {
 async function syncFlankedIcons(tokens) {
   const flankedTokens = tokens.filter((token) => token.flanked);
   const nextSignature = flankedTokens
-    .map((token) => [token.id, token.name, token.size.width, token.size.height, gridDpi].join(":"))
+    .map((token) => [
+      token.id,
+      token.name,
+      token.size.width,
+      token.size.height,
+      token.dimensions.width,
+      token.dimensions.height,
+      token.origin.x - token.position.x,
+      token.origin.y - token.position.y,
+      gridDpi,
+    ].join(":"))
     .sort()
     .join("|");
 
@@ -403,9 +413,9 @@ function buildTokenHitbox(token) {
 }
 
 function buildFlankedIcon(token) {
-  const tokenWidth = token.size.width * gridDpi;
-  const tokenHeight = token.size.height * gridDpi;
-  const iconSize = Math.min(tokenWidth, tokenHeight) * 0.35;
+  const tokenWidth = Math.max(token.dimensions.width, gridDpi);
+  const tokenHeight = Math.max(token.dimensions.height, gridDpi);
+  const iconSize = Math.min(token.size.width, token.size.height) * gridDpi * 0.35;
   const iconScale = iconSize / gridDpi;
   const tokenLeft = token.origin.x - tokenWidth / 2;
   const tokenTop = token.origin.y - tokenHeight / 2;
@@ -421,6 +431,7 @@ function buildFlankedIcon(token) {
     .disableHit(true)
     .locked(true)
     .attachedTo(token.id)
+    .disableAttachmentBehavior(["ROTATION", "VISIBLE", "COPY", "SCALE"])
     .metadata({
       [METADATA_KEY]: {
         [METADATA_FIELDS.flankedIcon]: true,

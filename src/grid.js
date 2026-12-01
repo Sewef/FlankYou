@@ -17,6 +17,7 @@ export async function toTokenCellInfo(item, gridDpi, snapPosition) {
     immune: isImmune(item),
     position: item.position,
     origin,
+    dimensions: getImageSceneDimensions(item, gridDpi),
     snappedOrigin,
     anchor,
     size,
