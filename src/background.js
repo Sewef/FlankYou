@@ -12,9 +12,9 @@ import {
   normalizeRuleset,
 } from "./constants.js";
 import { getTokenState, getTokenInputSignature } from "./scene-state.js";
+import { getFlankedMetadataChanges } from "./flanked-metadata.js";
 import {
   ensureExtensionMetadata,
-  isFlankableImage,
   isFlankUFlankedIcon,
   isFlankUHitbox,
 } from "./items.js";
@@ -40,7 +40,6 @@ let isSyncingArtifacts = false;
 let lastTokenInputSignature = null;
 let lastHitboxSignature = null;
 let lastFlankedIconSignature = null;
-let lastFlankedMetadataSignature = null;
 let expectedArtifactSignature = "";
 
 if (OBR.isAvailable) {
@@ -241,7 +240,7 @@ async function performTokenRefresh() {
       activeMountsCanFlank,
     );
 
-    await syncFlankedMetadata(tokens);
+    await syncFlankedMetadata(items, tokens);
     expectedArtifactSignature = getExpectedArtifactSignature(tokens);
     isSyncingArtifacts = true;
 
@@ -256,38 +255,27 @@ async function performTokenRefresh() {
   }
 }
 
-async function syncFlankedMetadata(tokens) {
-  const nextSignature = tokens
-    .map((token) => `${token.id}:${token.flanked}`)
-    .sort()
-    .join("|");
-
-  if (nextSignature === lastFlankedMetadataSignature) {
+async function syncFlankedMetadata(items, tokens) {
+  const changedIds = getFlankedMetadataChanges(items, tokens);
+  if (changedIds.length === 0) {
     return;
   }
 
   const flankedById = new Map(tokens.map((token) => [token.id, token.flanked]));
 
   await OBR.scene.items.updateItems(
-    (item) => {
-      const currentValue = item.metadata?.[METADATA_KEY]?.[METADATA_FIELDS.isFlanked];
-      const nextValue = flankedById.get(item.id) ?? false;
-
-      return (
-        isFlankableImage(item, true) &&
-        (flankedById.has(item.id) || currentValue === true) &&
-        currentValue !== nextValue
-      );
-    },
+    changedIds,
     (items) => {
       for (const item of items) {
+        const nextValue = flankedById.get(item.id) ?? false;
+        if (item.metadata?.[METADATA_KEY]?.[METADATA_FIELDS.isFlanked] === nextValue) {
+          continue;
+        }
         const metadata = ensureExtensionMetadata(item);
-        metadata[METADATA_FIELDS.isFlanked] = flankedById.get(item.id) ?? false;
+        metadata[METADATA_FIELDS.isFlanked] = nextValue;
       }
     },
   );
-
-  lastFlankedMetadataSignature = nextSignature;
 }
 
 async function syncFlankedIcons(tokens) {
@@ -462,7 +450,6 @@ function resetSyncSignatures() {
   lastTokenInputSignature = null;
   lastHitboxSignature = null;
   lastFlankedIconSignature = null;
-  lastFlankedMetadataSignature = null;
   expectedArtifactSignature = "";
 }
 
