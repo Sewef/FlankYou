@@ -112,7 +112,7 @@ select:focus-visible {
 }
 
 .option-toggle input,
-.immune-toggle input {
+.token-toggle input {
   accent-color: var(--accent);
   height: 14px;
   width: 14px;
@@ -211,7 +211,8 @@ td:first-child {
 td:nth-child(2),
 td:nth-child(3),
 td:nth-child(4),
-td:nth-child(5) {
+td:nth-child(5),
+td:nth-child(6) {
   text-align: center;
 }
 
@@ -224,13 +225,19 @@ th:nth-child(3),
 td:nth-child(3),
 th:nth-child(4),
 td:nth-child(4) {
-  width: 44px;
+  width: 55px;
+  text-align: center;
 }
 
 th:nth-child(5),
-td:nth-child(5),
+td:nth-child(5) {
+  width: 44px;
+}
+
 th:nth-child(6),
-td:nth-child(6) {
+td:nth-child(6),
+th:nth-child(7),
+td:nth-child(7) {
   width: 42px;
 }
 
@@ -251,10 +258,14 @@ select[data-team-toggle] {
   width: 62px;
 }
 
-.immune-toggle {
+.token-toggle {
   align-items: center;
   display: inline-flex;
   justify-content: center;
+}
+
+.out-of-combat td:first-child {
+  color: var(--muted);
 }
 
 .status {

@@ -150,3 +150,20 @@ test("artifact repair requests refresh even with unchanged token inputs", async 
   assert.equal(resets, 2);
   scene.stop();
 });
+
+test("permission changes automatically refresh the panel and background inputs", async () => {
+  const { obr, state, key } = mockObr();
+  const updates = [];
+  const scene = watchScene(obr, { onChange: (value) => updates.push(value) });
+  await scene.start();
+  await obr.scene.items.updateItems(["token"], (items) => { items[0].metadata[key] = { canFlank: false }; });
+  await settle();
+  assert.equal(updates.length, 2);
+  assert.equal(updates.at(-1).tokens[0].canFlank, false);
+  await obr.scene.items.updateItems(["token"], (items) => { delete items[0].metadata[key].canFlank; });
+  await settle();
+  assert.equal(updates.length, 3);
+  assert.equal(updates.at(-1).tokens[0].canFlank, true);
+  assert.equal(state.reads, 3);
+  scene.stop();
+});

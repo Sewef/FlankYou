@@ -3,7 +3,7 @@ import OBR from "@owlbear-rodeo/sdk";
 import "./context-menu.css";
 
 import { TEAMS, TEAM_COLORS, TEAM_LABELS, normalizeTeam } from "./constants.js";
-import { updateTokenMetadata } from "./items.js";
+import { getCombatPermissions, isFlankableImage, updateTokenMetadata } from "./items.js";
 import { applyTheme } from "./theme.js";
 
 document.querySelector("#context-menu").innerHTML = `
@@ -14,9 +14,13 @@ document.querySelector("#context-menu").innerHTML = `
           ${TEAM_LABELS[team]}
         </button>
       `).join("")}
-    <label class="immune-control">
-      <input id="immune-toggle" type="checkbox" />
-      Immune to flank
+    <label class="token-control">
+      <input data-token-field="canFlank" type="checkbox" disabled />
+      Can flank
+    </label>
+    <label class="token-control">
+      <input data-token-field="canBeFlanked" type="checkbox" disabled />
+      Can be flanked
     </label>
     <p id="context-menu-message">Choose a team for the selected token(s).</p>
   </section>
@@ -24,7 +28,7 @@ document.querySelector("#context-menu").innerHTML = `
 
 const menuEl = document.querySelector("#context-menu");
 const messageEl = document.querySelector("#context-menu-message");
-const immuneToggleEl = document.querySelector("#immune-toggle");
+const toggles = menuEl.querySelectorAll("[data-token-field]");
 let unsubscribeTheme;
 
 if (OBR.isAvailable) {
@@ -32,6 +36,7 @@ if (OBR.isAvailable) {
     try {
       applyTheme(await OBR.theme.getTheme());
       unsubscribeTheme = OBR.theme.onChange(applyTheme);
+      await syncSelection();
     } catch (error) {
       console.warn("[Flank U] Menu setup failed", error);
     }
@@ -48,9 +53,24 @@ menuEl.addEventListener("click", async (event) => {
   await updateSelectedTokens({ team: normalizeTeam(button.dataset.team) });
 });
 
-immuneToggleEl.addEventListener("change", async () => {
-  await updateSelectedTokens({ immune: immuneToggleEl.checked ? true : undefined });
+menuEl.addEventListener("change", async (event) => {
+  const control = event.target.closest("[data-token-field]");
+  if (!control) return;
+  await updateSelectedTokens({ [control.dataset.tokenField]: control.checked });
 });
+
+async function syncSelection() {
+  const ids = await OBR.player.getSelection();
+  const items = ids?.length && await OBR.scene.isReady()
+    ? await OBR.scene.items.getItems((item) => ids.includes(item.id) && isFlankableImage(item, true))
+    : [];
+  for (const control of toggles) {
+    const count = items.filter((item) => getCombatPermissions(item)[control.dataset.tokenField]).length;
+    control.checked = items.length > 0 && count === items.length;
+    control.indeterminate = count > 0 && count < items.length;
+    control.disabled = items.length === 0;
+  }
+}
 
 async function updateSelectedTokens(patch) {
   try {
@@ -62,6 +82,7 @@ async function updateSelectedTokens(patch) {
     }
 
     await updateTokenMetadata(OBR, ids, patch);
+    await syncSelection();
     messageEl.textContent = `${ids.length} token(s) updated.`;
   } catch (error) {
     console.warn("[Flank U] Token update failed", error);

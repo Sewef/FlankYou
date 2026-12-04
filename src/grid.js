@@ -1,4 +1,4 @@
-import { getTeam, isImmune } from "./items.js";
+import { getTeam, getCombatPermissions } from "./items.js";
 
 export async function toTokenCellInfo(item, gridDpi, snapPosition) {
   const size = getTokenSizeInCells(item, gridDpi);
@@ -12,7 +12,7 @@ export async function toTokenCellInfo(item, gridDpi, snapPosition) {
     id: item.id,
     name: item.name || "Unnamed",
     team: getTeam(item),
-    immune: isImmune(item),
+    ...getCombatPermissions(item),
     position: item.position,
     origin,
     dimensions: getImageSceneDimensions(item, gridDpi),

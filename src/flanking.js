@@ -2,10 +2,10 @@ import { formatCell, getAdjacentCells } from "./cells.js";
 import { RULESET_DND, RULESET_PTU } from "./constants.js";
 
 export function isFlanked(token, tokens, ruleset = RULESET_PTU) {
-  if (token.immune) return false;
+  if (token.canBeFlanked === false) return false;
   const adjacent = getAdjacentCells(token.flankCells);
   const candidates = tokens
-    .filter((other) => other.id !== token.id && other.team !== token.team)
+    .filter((other) => other.canFlank !== false && other.id !== token.id && other.team !== token.team)
     .map((enemy) => ({
       enemy,
       cells: [...new Map(enemy.flankCells

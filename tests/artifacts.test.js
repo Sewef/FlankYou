@@ -81,6 +81,27 @@ test("disabling hitboxes and clearing flanking removes generated items", async (
   assert.equal(artifacts.needsRefresh([]), false);
 });
 
+test("disabling both permissions removes decorations; enabling either restores hitboxes", async () => {
+  const { artifacts, snapshot, state } = fixture();
+  await artifacts.sync(snapshot);
+  assert.equal(state.items.length, 2);
+  snapshot.tokens[0].canFlank = false;
+  snapshot.tokens[0].canBeFlanked = false;
+  snapshot.tokens[0].flanked = false;
+  await artifacts.sync(snapshot);
+  assert.deepEqual(state.items, []);
+  snapshot.tokens[0].canFlank = true;
+  await artifacts.sync(snapshot);
+  assert.equal(state.items.length, 1);
+  snapshot.tokens[0].canFlank = false;
+  snapshot.tokens[0].canBeFlanked = true;
+  await artifacts.sync(snapshot);
+  assert.equal(state.items.length, 1);
+  snapshot.tokens[0].flanked = true;
+  await artifacts.sync(snapshot);
+  assert.equal(state.items.length, 2);
+});
+
 test("a failed write is retried and an invalidated scene stops further writes", async () => {
   const { artifacts, snapshot, state, obr } = fixture();
   const addItems = obr.scene.items.addItems;

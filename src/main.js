@@ -82,7 +82,7 @@ rows.addEventListener("change", async (event) => {
   if (!control) return;
   const patch = control.matches("[data-team-toggle]")
     ? { team: normalizeTeam(control.value) }
-    : { immune: control.checked ? true : undefined };
+    : { [control.dataset.tokenField]: control.checked };
   control.disabled = true;
   try {
     await updateTokenMetadata(OBR, [control.dataset.tokenId], patch, settings.mountsCanFlank);
@@ -98,18 +98,24 @@ function renderTokens() {
     button.querySelector("span").textContent = tokens.filter((token) => token.team === team).length;
   }
   rows.innerHTML = tokens.filter((token) => token.team === activeTeam).map((token) => `
-    <tr>
+    <tr class="${!token.canFlank && !token.canBeFlanked ? "out-of-combat" : ""}">
       <td><strong>${escapeHtml(token.name)}</strong></td>
       <td><select data-team-toggle data-token-id="${escapeHtml(token.id)}">
         ${renderOptions(TEAMS, TEAM_LABELS, token.team)}
       </select></td>
-      <td><label class="immune-toggle"><input data-token-id="${escapeHtml(token.id)}"
-        type="checkbox" ${token.immune ? "checked" : ""} /></label></td>
+      <td><label class="token-toggle" title="Can flank">
+        <input data-token-id="${escapeHtml(token.id)}" data-token-field="canFlank"
+          aria-label="Can flank: ${escapeHtml(token.name)}" type="checkbox" ${token.canFlank ? "checked" : ""} />
+      </label></td>
+      <td><label class="token-toggle" title="Can be flanked">
+        <input data-token-id="${escapeHtml(token.id)}" data-token-field="canBeFlanked"
+          aria-label="Can be flanked: ${escapeHtml(token.name)}" type="checkbox" ${token.canBeFlanked ? "checked" : ""} />
+      </label></td>
       <td><span class="status ${token.flanked ? "yes" : "no"}">${token.flanked ? "Y" : "N"}</span></td>
       <td>${formatCell(token.anchor)}</td>
       <td>${token.size.width}x${token.size.height}</td>
     </tr>
-  `).join("") || `<tr><td colspan="6" class="empty">No ${TEAM_LABELS[activeTeam]} tokens found.</td></tr>`;
+  `).join("") || `<tr><td colspan="7" class="empty">No ${TEAM_LABELS[activeTeam]} tokens found.</td></tr>`;
 }
 
 function report(error) { console.warn("[Flank U] Panel action failed", error); }

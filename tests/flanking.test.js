@@ -9,13 +9,24 @@ function token(id, x, y, team = "red", width = 1, height = width) {
 }
 
 for (const ruleset of ["ptu", "dnd"]) {
-  test(`${ruleset}: opposite enemies flank; immunity and allies do not`, () => {
+  test(`${ruleset}: flank permissions are independent`, () => {
+    const target = token("target", 0, 0, "blue");
+    const a = token("a", -1, 0);
+    const b = token("b", 1, 0);
+    assert.equal(isFlanked({ ...target, canBeFlanked: false }, [a, b], ruleset), false);
+    assert.equal(isFlanked({ ...target, canFlank: false }, [a, b], ruleset), true);
+    assert.equal(isFlanked(target, [a, { ...b, canFlank: false }], ruleset), false);
+    assert.equal(isFlanked(target, [a, { ...b, canBeFlanked: false }], ruleset), true);
+    assert.equal(isFlanked({ ...target, canFlank: false, canBeFlanked: false }, [a, b], ruleset), false);
+  });
+
+  test(`${ruleset}: opposite enemies flank; protected targets and allies do not`, () => {
     const target = token("target", 0, 0, "blue");
     const a = token("a", -1, 0);
     const b = token("b", 1, 0);
     assert.equal(isFlanked(target, [target, a, b], ruleset), true);
     assert.equal(isFlanked(target, [target, a], ruleset), false);
-    assert.equal(isFlanked({ ...target, immune: true }, [a, b], ruleset), false);
+    assert.equal(isFlanked({ ...target, canBeFlanked: false }, [a, b], ruleset), false);
     assert.equal(isFlanked(target, [a, { ...b, team: "blue" }], ruleset), false);
   });
 }

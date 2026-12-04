@@ -22,7 +22,8 @@ export function createArtifactSync(obr, { buildImage, buildShape }) {
 
   async function sync({ tokens, dpi, settings, isCurrent }) {
     const flanked = tokens.filter((token) => token.flanked);
-    const hitboxes = settings.showHitboxes ? tokens : [];
+    const hitboxes = settings.showHitboxes
+      ? tokens.filter((token) => token.canFlank !== false || token.canBeFlanked !== false) : [];
     expected = [
       ...flanked.map((token) => `icon:${token.id}`),
       ...hitboxes.map((token) => `hitbox:${token.id}`),

@@ -1,6 +1,6 @@
 import { isFlanked } from "./flanking.js";
 import { toTokenCellInfo } from "./grid.js";
-import { getTeam, isFlankableImage, isImmune } from "./items.js";
+import { getTeam, isFlankableImage, getCombatPermissions } from "./items.js";
 
 export async function getTokenState(items, gridDpi, snapPosition, ruleset, includeMounts) {
   const flankableItems = items.filter((item) => isFlankableImage(item, includeMounts));
@@ -25,7 +25,7 @@ export function getTokenInputSignature(items, includeMounts) {
       item.scale.x, item.scale.y,
       item.image.width, item.image.height, item.grid.dpi,
       item.grid.offset.x, item.grid.offset.y,
-      getTeam(item), isImmune(item),
+      getTeam(item), getCombatPermissions(item),
     ]))
     .sort()
     .join("|");

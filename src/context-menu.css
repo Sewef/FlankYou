@@ -57,7 +57,7 @@ button span {
   width: 12px;
 }
 
-.immune-control {
+.token-control {
   align-items: center;
   color: var(--text);
   display: flex;
@@ -68,7 +68,7 @@ button span {
   min-height: 26px;
 }
 
-.immune-control input {
+.token-control input {
   accent-color: var(--accent);
   height: 15px;
   width: 15px;
