@@ -91,8 +91,9 @@ export function watchScene(obr, {
       }),
       obr.scene.items.onChange((items) => {
         const changed = getTokenInputSignature(items, settings.mountsCanFlank) !== signature;
+        const repair = needsRefresh(items);
         if (changed) generation += 1;
-        if (changed || needsRefresh(items)) {
+        if (changed || repair) {
           refresh();
         }
       }),

@@ -5,6 +5,7 @@ import { getExtensionMetadata, isFlankUFlankedIcon, isFlankUHitbox } from "./ite
 export function createArtifactSync(obr, { buildImage, buildShape }) {
   const signatures = new Map();
   let expected = "";
+  let expectedHitboxes = new Map();
   let syncing = false;
 
   function needsRefresh(items) {
@@ -15,15 +16,28 @@ export function createArtifactSync(obr, { buildImage, buildShape }) {
       if (metadata?.flankedIcon === true) return [`icon:${metadata.flankedIconTokenId ?? ""}`];
       return [];
     }).sort().join("|");
-    if (actual === expected) return false;
-    signatures.clear();
-    return true;
+    if (actual !== expected) {
+      signatures.clear();
+      return true;
+    }
+    const distorted = items.some((item) => {
+      if (!isFlankUHitbox(item)) return false;
+      const size = expectedHitboxes.get(getExtensionMetadata(item).hitboxTokenId);
+      return size && (item.width !== size.width || item.height !== size.height ||
+        (item.scale?.x ?? 1) !== 1 || (item.scale?.y ?? 1) !== 1 ||
+        !item.disableAttachmentBehavior?.includes("SCALE"));
+    });
+    if (distorted) signatures.delete("hitboxes");
+    return distorted;
   }
 
   async function sync({ tokens, dpi, settings, isCurrent }) {
     const flanked = tokens.filter((token) => token.flanked);
     const hitboxes = settings.showHitboxes
       ? tokens.filter((token) => token.canFlank !== false || token.canBeFlanked !== false) : [];
+    expectedHitboxes = new Map(hitboxes.map((token) => [token.id, {
+      width: token.size.width * dpi, height: token.size.height * dpi,
+    }]));
     expected = [
       ...flanked.map((token) => `icon:${token.id}`),
       ...hitboxes.map((token) => `hitbox:${token.id}`),
@@ -33,7 +47,10 @@ export function createArtifactSync(obr, { buildImage, buildShape }) {
         token.dimensions.width, token.dimensions.height,
         token.origin.x - token.position.x, token.origin.y - token.position.y,
       ]],
-      ["hitboxes", hitboxes, isFlankUHitbox, buildTokenHitbox, (token) => [token.team]],
+      ["hitboxes", hitboxes, isFlankUHitbox, buildTokenHitbox, (token) => [
+        token.team, token.dimensions.width, token.dimensions.height,
+        token.origin.x - token.position.x, token.origin.y - token.position.y,
+      ]],
     ];
     syncing = true;
     try {
@@ -77,6 +94,8 @@ export function createArtifactSync(obr, { buildImage, buildShape }) {
       .disableHit(true)
       .locked(true)
       .attachedTo(token.id)
+      // Geometry is computed from occupied grid cells, not inherited image scale.
+      .disableAttachmentBehavior(["SCALE"])
       .metadata({
         [METADATA_KEY]: {
           hitbox: true,
