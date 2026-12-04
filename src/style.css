@@ -23,6 +23,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
 }
@@ -39,12 +43,9 @@ button {
   padding: 6px 8px;
 }
 
-button:focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--accent), transparent 65%);
-  outline-offset: 2px;
-}
-
-input:focus-visible {
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--accent), transparent 65%);
   outline-offset: 2px;
 }
@@ -100,21 +101,7 @@ input:focus-visible {
   text-transform: uppercase;
 }
 
-.option-toggle {
-  align-items: center;
-  color: var(--muted);
-  display: inline-flex;
-  font-size: 12px;
-  font-weight: 750;
-  gap: 5px;
-}
-
-.option-toggle input {
-  accent-color: var(--accent);
-  height: 14px;
-  width: 14px;
-}
-
+.option-toggle,
 .ruleset-control {
   align-items: center;
   color: var(--muted);
@@ -124,7 +111,15 @@ input:focus-visible {
   gap: 5px;
 }
 
-.ruleset-control select {
+.option-toggle input,
+.immune-toggle input {
+  accent-color: var(--accent);
+  height: 14px;
+  width: 14px;
+}
+
+.ruleset-control select,
+select[data-team-toggle] {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -133,6 +128,9 @@ input:focus-visible {
   font-size: 11px;
   min-height: 24px;
   padding: 2px 3px;
+}
+
+.ruleset-control select {
   width: 100px;
 }
 
@@ -250,14 +248,6 @@ tr:last-child td {
 }
 
 select[data-team-toggle] {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  color: var(--text);
-  font: inherit;
-  font-size: 11px;
-  min-height: 24px;
-  padding: 2px 3px;
   width: 62px;
 }
 
@@ -265,12 +255,6 @@ select[data-team-toggle] {
   align-items: center;
   display: inline-flex;
   justify-content: center;
-}
-
-.immune-toggle input {
-  accent-color: var(--accent);
-  height: 14px;
-  width: 14px;
 }
 
 .status {

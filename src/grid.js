@@ -1,5 +1,3 @@
-import { Math2 } from "@owlbear-rodeo/sdk";
-
 import { getTeam, isImmune } from "./items.js";
 
 export async function toTokenCellInfo(item, gridDpi, snapPosition) {
@@ -18,10 +16,8 @@ export async function toTokenCellInfo(item, gridDpi, snapPosition) {
     position: item.position,
     origin,
     dimensions: getImageSceneDimensions(item, gridDpi),
-    snappedOrigin,
     anchor,
     size,
-    cells,
     flankCells: cells,
   };
 }
@@ -45,24 +41,14 @@ export function getImageSceneDimensions(item, gridDpi) {
 }
 
 export function getTokenGridOrigin(item, gridDpi) {
-  let center = { x: 0, y: 0 };
-
-  center = Math2.add(
-    center,
-    Math2.multiply(
-      {
-        x: item.image.width,
-        y: item.image.height,
-      },
-      0.5,
-    ),
-  );
-  center = Math2.subtract(center, item.grid.offset);
-  center = Math2.multiply(center, gridDpi / item.grid.dpi);
-  center = Math2.multiply(center, item.scale);
-  center = Math2.rotate(center, { x: 0, y: 0 }, item.rotation);
-
-  return Math2.add(center, item.position);
+  const dpiScale = gridDpi / item.grid.dpi;
+  const x = (item.image.width / 2 - item.grid.offset.x) * dpiScale * item.scale.x;
+  const y = (item.image.height / 2 - item.grid.offset.y) * dpiScale * item.scale.y;
+  const angle = item.rotation * Math.PI / 180;
+  return {
+    x: Math.cos(angle) * x - Math.sin(angle) * y + item.position.x,
+    y: Math.sin(angle) * x + Math.cos(angle) * y + item.position.y,
+  };
 }
 
 export function worldToCell(position, gridDpi) {

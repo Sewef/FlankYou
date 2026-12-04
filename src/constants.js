@@ -2,21 +2,7 @@ export const EXTENSION_ID = "com.sewef.flankyou";
 export const METADATA_KEY = EXTENSION_ID;
 export const REFRESH_CHANNEL = `${EXTENSION_ID}/refresh`;
 
-// export const URL = "http://localhost:5173";
 export const URL = "https://flankyou.onrender.com";
-
-export const METADATA_FIELDS = {
-  team: "team",
-  immune: "immune",
-  isFlanked: "isFlanked",
-  ruleset: "ruleset",
-  mountsCanFlank: "mountsCanFlank",
-  showHitboxes: "showHitboxes",
-  hitbox: "hitbox",
-  hitboxTokenId: "hitboxTokenId",
-  flankedIcon: "flankedIcon",
-  flankedIconTokenId: "flankedIconTokenId",
-};
 
 export const FLANKED_ICON_IMAGE = {
   width: 256,

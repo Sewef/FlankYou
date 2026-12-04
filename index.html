@@ -7,7 +7,49 @@
     <title>Flank U</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <main class="panel">
+        <header class="header">
+          <div>
+            <p class="eyebrow">Flank You for Playing</p>
+            <div class="header-controls">
+              <button id="refresh" type="button">Refresh</button>
+              <label class="option-toggle">
+                <input id="show-hitbox" data-setting="showHitboxes" type="checkbox" />
+                Hitboxes
+              </label>
+              <label class="option-toggle">
+                <input id="mounts-can-flank" data-setting="mountsCanFlank" type="checkbox" />
+                Mounts can flank
+              </label>
+              <label class="ruleset-control">
+                <span>Rules</span>
+                <select id="ruleset" data-setting="ruleset"></select>
+              </label>
+            </div>
+          </div>
+        </header>
+
+        <nav class="team-tabs" aria-label="Team tabs"></nav>
+
+        <section class="token-list" aria-label="Token cell positions">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Team</th>
+                <th>Imm.</th>
+                <th>Flanked</th>
+                <th>Pos.</th>
+                <th>Size</th>
+              </tr>
+            </thead>
+            <tbody id="token-rows"></tbody>
+          </table>
+        </section>
+      </main>
+      <main class="no-gm-panel" hidden>GM access required.</main>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

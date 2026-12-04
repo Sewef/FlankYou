@@ -6,3 +6,9 @@ export function escapeHtml(value) {
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
 }
+
+export function renderOptions(values, labels, selected) {
+  return values.map((value) =>
+    `<option value="${escapeHtml(value)}" ${value === selected ? "selected" : ""}>${escapeHtml(labels[value])}</option>`,
+  ).join("");
+}

@@ -2,20 +2,18 @@ import OBR from "@owlbear-rodeo/sdk";
 
 import "./context-menu.css";
 
-import { METADATA_FIELDS, TEAMS, TEAM_COLORS, TEAM_LABELS, normalizeTeam } from "./constants.js";
-import { ensureExtensionMetadata, isFlankableImage } from "./items.js";
+import { TEAMS, TEAM_COLORS, TEAM_LABELS, normalizeTeam } from "./constants.js";
+import { updateTokenMetadata } from "./items.js";
 import { applyTheme } from "./theme.js";
 
 document.querySelector("#context-menu").innerHTML = `
   <section class="context-menu-panel">
-    ${TEAMS.map((team) => {
-      return `
+    ${TEAMS.map((team) => `
         <button type="button" data-team="${team}" style="--team-color: ${TEAM_COLORS[team]}">
           <span aria-hidden="true"></span>
           ${TEAM_LABELS[team]}
         </button>
-      `;
-    }).join("")}
+      `).join("")}
     <label class="immune-control">
       <input id="immune-toggle" type="checkbox" />
       Immune to flank
@@ -27,11 +25,16 @@ document.querySelector("#context-menu").innerHTML = `
 const menuEl = document.querySelector("#context-menu");
 const messageEl = document.querySelector("#context-menu-message");
 const immuneToggleEl = document.querySelector("#immune-toggle");
+let unsubscribeTheme;
 
 if (OBR.isAvailable) {
   OBR.onReady(async () => {
-    applyTheme(await OBR.theme.getTheme());
-    OBR.theme.onChange(applyTheme);
+    try {
+      applyTheme(await OBR.theme.getTheme());
+      unsubscribeTheme = OBR.theme.onChange(applyTheme);
+    } catch (error) {
+      console.warn("[Flank U] Menu setup failed", error);
+    }
   });
 }
 
@@ -42,40 +45,28 @@ menuEl.addEventListener("click", async (event) => {
     return;
   }
 
-  await updateSelectedTokens((item) => {
-    const metadata = ensureExtensionMetadata(item);
-    metadata[METADATA_FIELDS.team] = normalizeTeam(button.dataset.team);
-  });
+  await updateSelectedTokens({ team: normalizeTeam(button.dataset.team) });
 });
 
 immuneToggleEl.addEventListener("change", async () => {
-  await updateSelectedTokens((item) => {
-    const metadata = ensureExtensionMetadata(item);
-
-    if (immuneToggleEl.checked) {
-      metadata[METADATA_FIELDS.immune] = true;
-    } else {
-      delete metadata[METADATA_FIELDS.immune];
-    }
-  });
+  await updateSelectedTokens({ immune: immuneToggleEl.checked ? true : undefined });
 });
 
-async function updateSelectedTokens(update) {
-  const ids = await OBR.player.getSelection();
+async function updateSelectedTokens(patch) {
+  try {
+    const ids = await OBR.player.getSelection();
 
-  if (!ids?.length) {
-    messageEl.textContent = "No selected token.";
-    return;
+    if (!ids?.length) {
+      messageEl.textContent = "No selected token.";
+      return;
+    }
+
+    await updateTokenMetadata(OBR, ids, patch);
+    messageEl.textContent = `${ids.length} token(s) updated.`;
+  } catch (error) {
+    console.warn("[Flank U] Token update failed", error);
+    messageEl.textContent = "Could not update selected tokens.";
   }
-
-  await OBR.scene.items.updateItems(
-    (item) => ids.includes(item.id) && isFlankableImage(item, true),
-    (items) => {
-      for (const item of items) {
-        update(item);
-      }
-    },
-  );
-
-  messageEl.textContent = `${ids.length} token(s) updated.`;
 }
+
+window.addEventListener("pagehide", () => unsubscribeTheme?.());

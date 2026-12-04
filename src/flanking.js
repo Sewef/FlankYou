@@ -2,195 +2,64 @@ import { formatCell, getAdjacentCells } from "./cells.js";
 import { RULESET_DND, RULESET_PTU } from "./constants.js";
 
 export function isFlanked(token, tokens, ruleset = RULESET_PTU) {
-  if (token.immune) {
-    return false;
-  }
+  if (token.immune) return false;
+  const adjacent = getAdjacentCells(token.flankCells);
+  const candidates = tokens
+    .filter((other) => other.id !== token.id && other.team !== token.team)
+    .map((enemy) => ({
+      enemy,
+      cells: [...new Map(enemy.flankCells
+        .filter((cell) => adjacent.has(formatCell(cell)))
+        .map((cell) => [formatCell(cell), cell])).values()],
+    }))
+    .filter((candidate) => candidate.cells.length > 0);
+  if (candidates.length < 2) return false;
 
-  if (ruleset === RULESET_DND) {
-    return isFlankedDnd(token, tokens);
-  }
-
-  return isFlankedPtu(token, tokens);
+  if (ruleset === RULESET_DND) return isFlankedDnd(token, candidates);
+  const longestSide = Math.max(token.size.width, token.size.height);
+  return longestSide >= 1 && longestSide <= 4 && hasValidFlankSet(candidates, longestSide + 1);
 }
 
-function isFlankedPtu(token, tokens) {
-  const requiredContacts = getRequiredFlankContacts(token);
-
-  if (!requiredContacts) {
-    return false;
-  }
-
-  const candidates = tokens
-    .filter((other) => other.id !== token.id && areEnemies(token, other))
-    .map((enemy) => {
-      const contactCells = getOccupiedAdjacentCells(enemy, token);
-
-      return {
-        enemy,
-        contactCells,
-        contacts: contactCells.length,
-      };
-    })
-    .filter((candidate) => candidate.contacts > 0);
-
-  if (candidates.length < 2) {
-    return false;
-  }
-
-  return hasValidFlankSet(candidates, requiredContacts);
-}
-
-function isFlankedDnd(token, tokens) {
-  const candidates = tokens
-    .filter((other) => other.id !== token.id && areEnemies(token, other))
-    .map((enemy) => {
-      const contactCells = getOccupiedAdjacentCells(enemy, token);
-
-      return {
-        enemy,
-        regions: contactCells.map((cell) => getCellRegionAroundTarget(cell, token)),
-      };
-    })
-    .map((candidate) => {
-      return {
-        ...candidate,
-        regions: candidate.regions.filter(isOuterRegion),
-      };
-    })
-    .filter((candidate) => candidate.regions.length > 0);
+function isFlankedDnd(token, candidates) {
+  const xs = token.flankCells.map((cell) => cell.x);
+  const ys = token.flankCells.map((cell) => cell.y);
+  const bounds = { minX: Math.min(...xs) - 0.5, maxX: Math.max(...xs) + 0.5,
+    minY: Math.min(...ys) - 0.5, maxY: Math.max(...ys) + 0.5 };
+  const regions = candidates.map(({ cells }) => cells.map((cell) => ({
+    x: axisRegion(cell.x, bounds.minX, bounds.maxX),
+    y: axisRegion(cell.y, bounds.minY, bounds.maxY),
+  })).filter((region) => region.x !== 0 || region.y !== 0));
 
   for (let i = 0; i < candidates.length; i += 1) {
     for (let j = i + 1; j < candidates.length; j += 1) {
-      const a = candidates[i];
-      const b = candidates[j];
-
-      if (areAllies(a.enemy, b.enemy) && haveOppositeRegions(a.regions, b.regions)) {
+      if (candidates[i].enemy.team === candidates[j].enemy.team &&
+        regions[i].some((a) => regions[j].some((b) => a.x === -b.x && a.y === -b.y))) {
         return true;
       }
     }
   }
-
   return false;
 }
 
-function getRequiredFlankContacts(token) {
-  const longestSide = Math.max(token.size.width, token.size.height);
-
-  if (longestSide >= 1 && longestSide <= 4) {
-    return longestSide + 1;
-  }
-
-  return null;
+function axisRegion(value, min, max) {
+  return value < min ? -1 : value > max ? 1 : 0;
 }
 
-function getOccupiedAdjacentCells(attacker, target) {
-  const adjacentCells = getAdjacentCells(target.flankCells);
-  const contactCellsByKey = new Map();
-
-  for (const cell of attacker.flankCells) {
-    const key = formatCell(cell);
-
-    if (adjacentCells.has(key)) {
-      contactCellsByKey.set(key, cell);
-    }
-  }
-
-  return [...contactCellsByKey.values()];
-}
-
-function hasValidFlankSet(candidates, requiredContacts, selected = [], contactTotal = 0, index = 0) {
-  if (selected.length >= 2 && contactTotal >= requiredContacts) {
-    return true;
-  }
-
-  if (index >= candidates.length) {
-    return false;
-  }
-
+// PTU requires enough contacts from at least two attackers. Adjacent allies
+// cannot contribute together, so consider compatible subsets of attackers.
+function hasValidFlankSet(candidates, required, selected = [], contacts = 0, index = 0) {
+  if (selected.length >= 2 && contacts >= required) return true;
   for (let i = index; i < candidates.length; i += 1) {
     const candidate = candidates[i];
-    const canUse = selected.every((other) => {
-      return !areAllies(other.enemy, candidate.enemy) || !areTokensAdjacent(other.enemy, candidate.enemy);
-    });
-
-    if (
-      canUse &&
-      hasValidFlankSet(
-        candidates,
-        requiredContacts,
-        [...selected, candidate],
-        contactTotal + candidate.contacts,
-        i + 1,
-      )
-    ) {
-      return true;
-    }
+    const compatible = selected.every(({ enemy }) =>
+      enemy.team !== candidate.enemy.team || !areAdjacent(enemy, candidate.enemy));
+    if (compatible && hasValidFlankSet(candidates, required, [...selected, candidate],
+      contacts + candidate.cells.length, i + 1)) return true;
   }
-
   return false;
 }
 
-function areTokensAdjacent(a, b) {
-  const adjacentCells = getAdjacentCells(a.flankCells);
-  return b.flankCells.some((cell) => adjacentCells.has(formatCell(cell)));
-}
-
-function getCellRegionAroundTarget(cell, target) {
-  const targetBounds = getCellsBounds(target.flankCells);
-
-  return {
-    x: getAxisRegion(cell.x, targetBounds.minX - 0.5, targetBounds.maxX + 0.5),
-    y: getAxisRegion(cell.y, targetBounds.minY - 0.5, targetBounds.maxY + 0.5),
-  };
-}
-
-function getCellsBounds(cells) {
-  return cells.reduce(
-    (bounds, cell) => {
-      return {
-        minX: Math.min(bounds.minX, cell.x),
-        maxX: Math.max(bounds.maxX, cell.x),
-        minY: Math.min(bounds.minY, cell.y),
-        maxY: Math.max(bounds.maxY, cell.y),
-      };
-    },
-    {
-      minX: Number.POSITIVE_INFINITY,
-      maxX: Number.NEGATIVE_INFINITY,
-      minY: Number.POSITIVE_INFINITY,
-      maxY: Number.NEGATIVE_INFINITY,
-    },
-  );
-}
-
-function getAxisRegion(value, min, max) {
-  if (value < min) {
-    return -1;
-  }
-
-  if (value > max) {
-    return 1;
-  }
-
-  return 0;
-}
-
-function isOuterRegion(region) {
-  return region.x !== 0 || region.y !== 0;
-}
-
-function areOppositeRegions(a, b) {
-  return a.x === -b.x && a.y === -b.y && isOuterRegion(a) && isOuterRegion(b);
-}
-
-function haveOppositeRegions(aRegions, bRegions) {
-  return aRegions.some((a) => bRegions.some((b) => areOppositeRegions(a, b)));
-}
-
-function areAllies(a, b) {
-  return a.team === b.team;
-}
-
-function areEnemies(a, b) {
-  return !areAllies(a, b);
+function areAdjacent(a, b) {
+  const adjacent = getAdjacentCells(a.flankCells);
+  return b.flankCells.some((cell) => adjacent.has(formatCell(cell)));
 }

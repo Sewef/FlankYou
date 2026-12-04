@@ -13,34 +13,20 @@ export async function getTokenState(items, gridDpi, snapPosition, ruleset, inclu
       ...token,
       flanked: isFlanked(token, tokens, ruleset),
     }))
-    .sort(compareTokenInfo);
+    .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 }
 
 export function getTokenInputSignature(items, includeMounts) {
   return items
     .filter((item) => isFlankableImage(item, includeMounts))
-    .map((item) => {
-      return JSON.stringify([
-        item.id,
-        item.name,
-        item.position.x,
-        item.position.y,
-        item.rotation,
-        item.scale.x,
-        item.scale.y,
-        item.image.width,
-        item.image.height,
-        item.grid.dpi,
-        item.grid.offset.x,
-        item.grid.offset.y,
-        getTeam(item),
-        isImmune(item),
-      ]);
-    })
+    .map((item) => JSON.stringify([
+      item.id, item.name,
+      item.position.x, item.position.y, item.rotation,
+      item.scale.x, item.scale.y,
+      item.image.width, item.image.height, item.grid.dpi,
+      item.grid.offset.x, item.grid.offset.y,
+      getTeam(item), isImmune(item),
+    ]))
     .sort()
     .join("|");
-}
-
-function compareTokenInfo(a, b) {
-  return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
 }
