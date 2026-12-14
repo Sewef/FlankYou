@@ -14,6 +14,8 @@ export async function toTokenCellInfo(item, gridDpi, snapPosition) {
     team: getTeam(item),
     ...getCombatPermissions(item),
     position: item.position,
+    rotation: item.rotation,
+    scale: item.scale,
     origin,
     dimensions: getImageSceneDimensions(item, gridDpi),
     anchor,

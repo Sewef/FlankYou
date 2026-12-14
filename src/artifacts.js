@@ -44,7 +44,7 @@ export function createArtifactSync(obr, { buildImage, buildShape }) {
     ].sort().join("|");
     const groups = [
       ["icons", flanked, isFlankUFlankedIcon, buildFlankedIcon, (token) => [
-        token.dimensions.width, token.dimensions.height,
+        token.rotation, token.scale.x, token.scale.y,
         token.origin.x - token.position.x, token.origin.y - token.position.y,
       ]],
       ["hitboxes", hitboxes, isFlankUHitbox, buildTokenHitbox, (token) => [
@@ -106,8 +106,9 @@ export function createArtifactSync(obr, { buildImage, buildShape }) {
   }
 
   function buildFlankedIcon(token, gridDpi) {
-    const tokenWidth = Math.max(token.dimensions.width, gridDpi);
-    const tokenHeight = Math.max(token.dimensions.height, gridDpi);
+    // Keep the marker on the cell footprint, independently of the image bounds.
+    const tokenWidth = token.size.width * gridDpi;
+    const tokenHeight = token.size.height * gridDpi;
     const iconSize = Math.min(token.size.width, token.size.height) * gridDpi * 0.35;
     const iconScale = iconSize / gridDpi;
     const tokenLeft = token.origin.x - tokenWidth / 2;
